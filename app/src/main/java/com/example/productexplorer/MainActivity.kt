@@ -37,11 +37,11 @@ import androidx.compose.ui.unit.dp
 import com.example.productexplorer.ui.theme.ProductExplorerTheme
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CardDefaults
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,6 +74,14 @@ data class ProductUi(
     val stock: Int,
     val warrantyInformation: String,
     val shippingInformation: String
+)
+
+data class ProductCatalogUiState(
+    val products: List<ProductUi> = emptyList(),
+    val categories: List<String> = emptyList(),
+    val searchQuery: String = "",
+    val showOnlyInStock: Boolean = false,
+    val favoriteProductIds: List<Int> = emptyList()
 )
 
 fun sampleProduct(): ProductUi {
@@ -793,15 +801,16 @@ fun ProductCatalogScreenStatelessPreview() {
 
 class ProductCatalogViewModel : ViewModel() {
     private val allProducts: List<ProductUi> = sampleProducts()
-    val categories: List<String> = sampleCategories()
-    var searchQuery by mutableStateOf("")
-    private set
-    var showOnlyInStock by mutableStateOf(false)
-        private set
-    var favoriteProductIds by mutableStateOf(listOf<Int>())
-        private set
-    val filteredProducts: List<ProductUi>
-        get() = allProducts.filter { product ->
+    private val allCategories: List<String> = sampleCategories()
+    private val _uiState = MutableStateFlow(
+        ProductCatalogUiState(
+            products = allProducts,
+            categories = allCategories
+        )
+    )
+    val uiState: StateFlow<ProductCatalogUiState> = _uiState.asStateFlow()
+    private fun filterProducts(searchQuery: String, showOnlyInStock: Boolean): List<ProductUi> {
+        return allProducts.filter { product ->
             val matchesSearch =
                 product.title.contains(searchQuery, ignoreCase = true) ||
                         product.brand.contains(searchQuery, ignoreCase = true) ||
@@ -809,18 +818,6 @@ class ProductCatalogViewModel : ViewModel() {
             val matchesStock =
                 !showOnlyInStock || product.stock > 0
             matchesSearch && matchesStock
-        }
-    fun onSearchQueryChange(newValue: String) {
-        searchQuery = newValue
-    }
-    fun onToggleStockFilter() {
-        showOnlyInStock = !showOnlyInStock
-    }
-    fun onFavoriteClick(productId: Int) {
-        favoriteProductIds = if (favoriteProductIds.contains(productId)) {
-            favoriteProductIds - productId
-        } else {
-            favoriteProductIds + productId
         }
     }
 }
