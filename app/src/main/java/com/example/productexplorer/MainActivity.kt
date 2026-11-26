@@ -45,6 +45,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,6 +131,7 @@ fun ProductHomeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         HomeHeader()
@@ -333,6 +336,7 @@ fun ProductDetailScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         ProductImage(
@@ -383,6 +387,7 @@ fun ProductDetailScreen(
 
         AddToCartButton(
             onClick = onAddToCartClick,
+            enabled = product.stock > 0,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
@@ -527,13 +532,21 @@ fun ProductWarrantyField(
 @Composable
 fun AddToCartButton(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier,
+        enabled = enabled
     ) {
-        Text(text = "Ajouter au panier")
+        Text(
+            text = if (enabled) {
+                "Ajouter au panier"
+            } else {
+                "Produit indisponible"
+            }
+        )
     }
 }
 
@@ -897,13 +910,16 @@ fun ProductCatalogScreenLightPreview() {
 fun ProductCatalogScreenDarkPreview() {
     ProductExplorerTheme(darkTheme = true) {
         ProductCatalogScreen(
-            products = sampleProducts(),
+            products = sampleProducts().filter {
+                it.category.contains("audio", ignoreCase = true)
+                        && it.stock > 0
+            },
             categories = sampleCategories(),
             searchQuery = "audio",
             onSearchQueryChange = {},
             showOnlyInStock = true,
             onToggleStockFilter = {},
-            favoriteProductIds = listOf(2),
+            favoriteProductIds = listOf(4),
             onFavoriteClick = {},
             onProductClick = {}
         )
